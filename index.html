@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Welcome to Quebec</title>
+<style>
+/* VOICE: wry, conversational, one scene at a time, like the Typeform it came from
+   IDEA: a storybook page held up in front of a watercolour Quebec skyline
+   PICTURE: Khadeeja Qureshi's illustration: titled on the start screen, plain behind every scene
+   COLOUR and TYPE: the illustration's colours, white page, black text, blue #0142AC; Bukukoo everywhere
+   LAYOUT: start screen is the picture with Play on the river; scenes sit on a white card over the picture */
+@font-face{font-family:"Bukukoo";src:url("Bukukoo.woff2") format("woff2");font-display:swap}
+:root{color-scheme:light;--bg:#ffffff;--ink:#000000;--soft:#3b3b3b;--accent:#0142AC;--on-accent:#ffffff;
+  --tint:rgba(1,66,172,.07);--tint-hover:rgba(1,66,172,.15);--edge:rgba(1,66,172,.55);
+  --font:"Bukukoo",system-ui,sans-serif}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.5 var(--font);overflow:hidden}
+button{font:inherit;color:inherit}
+/* Background picture: shown whole (not zoomed); a blurred copy fills any space around it */
+#bg{position:fixed;inset:0;pointer-events:none;overflow:hidden;transition:opacity .4s}
+#bg i{position:absolute;inset:0;background:url("background.jpg") center/contain no-repeat}
+#bg i.fill{inset:-80px;background-size:100% 100%;filter:blur(40px) saturate(1.1)}
+body.home #bg{opacity:0}
+body.bg-faded #bg{opacity:.2}
+body.bg-full .screen:not(.home-screen) .col{background:rgba(255,255,255,.9);border-radius:22px;padding:clamp(22px,3.2vw,44px);box-shadow:0 12px 44px rgba(30,60,80,.18);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+#stage{position:fixed;inset:0;overflow-y:auto;overscroll-behavior:contain}
+.screen{position:relative;min-height:100%;display:flex;flex-direction:column;justify-content:center;padding:64px max(6vw,20px) 72px}
+.screen:focus{outline:none}
+.col{width:100%;max-width:720px;margin:0 auto}
+.center{text-align:center}
+.center .col{max-width:760px}
+.enter{animation:rise .45s cubic-bezier(.2,.7,.2,1)}
+@keyframes rise{from{opacity:0;transform:translateY(28px)}to{opacity:1;transform:none}}
+
+h1{font-size:clamp(21px,2.5vw,25px);font-weight:400;line-height:1.4;margin:0 0 12px;text-wrap:pretty}
+.center h1{font-size:clamp(28px,4.4vw,42px);line-height:1.15;text-wrap:balance;margin-bottom:16px}
+.desc{color:var(--soft);font-size:clamp(16px,1.9vw,18px);margin:0 0 24px;text-wrap:pretty}
+.desc a.src{color:inherit;text-decoration:none;cursor:pointer}
+.desc:hover a.src{text-decoration:underline;text-decoration-color:var(--edge);text-underline-offset:3px}
+.desc a.ph{text-decoration:underline dotted var(--edge);text-underline-offset:3px}
+.desc a.ph:hover,.desc:has(a.base:hover) a.base{color:var(--accent)}
+.ext{display:inline-block;width:.8em;height:.8em;margin-left:5px;vertical-align:-.05em;color:var(--accent)}
+h1 a.cite{color:inherit;text-decoration:underline dotted var(--edge);text-underline-offset:4px}
+h1 a.cite:hover{color:var(--accent);text-decoration-style:solid}
+a.src:focus-visible,a.cite:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px}
+
+.choices{display:grid;grid-template-columns:minmax(min(280px,100%),max-content);justify-content:start;gap:10px;margin-top:6px}
+.choice{display:flex;align-items:center;gap:12px;min-height:46px;max-width:100%;padding:8px 16px 8px 9px;border:1px solid var(--edge);border-radius:12px;background:rgba(255,255,255,.72);box-shadow:inset 0 0 0 100vmax var(--tint);color:var(--accent);cursor:pointer;text-align:left;font-size:18px;line-height:1.35;transition:box-shadow .15s}
+.choice:hover{box-shadow:inset 0 0 0 100vmax var(--tint-hover)}
+.choice:focus-visible,.btn:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.key{flex:none;display:inline-grid;place-items:center;width:27px;height:27px;border:1px solid var(--edge);border-radius:7px;font-size:14px;background:var(--bg)}
+.choice .tick{margin-left:auto;opacity:0;flex:none}
+.choice.on{border-width:2px;padding:7px 15px 7px 8px}
+.choice.on .key{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+.choice.on .tick{opacity:1}
+.pics{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,200px));gap:12px;margin-top:6px}
+.pic{flex-direction:column;align-items:stretch;padding:8px}
+.pic .ph{aspect-ratio:1;border-radius:8px;background:var(--tint-hover);display:grid;place-items:center;overflow:hidden}
+.pic .ph img{width:100%;height:100%;object-fit:cover;display:block}
+.pic .ph svg{width:46%;opacity:.6}
+.pics.one{grid-template-columns:minmax(0,560px)}
+.pics.one .ph{aspect-ratio:auto;background:none}
+.pics.one .ph img{height:auto;object-fit:contain}
+.pic .row{display:flex;align-items:center;gap:10px}
+
+.actions{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-top:22px}
+.center .actions{justify-content:center}
+.btn{display:inline-flex;align-items:center;gap:8px;min-height:46px;padding:9px 24px;border:0;border-radius:14px;background:var(--accent);color:var(--on-accent);font-size:19px;cursor:pointer;box-shadow:0 3px 12px rgba(0,0,0,.14)}
+.btn:hover{filter:brightness(1.15)}
+.lede{color:var(--soft);font-size:clamp(17px,2.1vw,20px);max-width:34em;margin:0 auto}
+
+/* Start screen: the titled illustration, Play on the river (positions are % of the 16:9 picture) */
+.screen.home-screen{min-height:100%;display:flex;flex-direction:column;justify-content:center;align-items:center;overflow:hidden;padding:0}
+.home-screen::before{content:"";position:absolute;inset:-80px;background:url("background.jpg") center/100% 100% no-repeat;filter:blur(40px) saturate(1.1)}
+.scene{position:relative;flex:none;width:min(100vw,calc(100dvh * 16 / 9));aspect-ratio:16/9;background:url("start.jpg") center/contain no-repeat;container-type:inline-size}
+.scene .start{position:absolute;left:49%;top:85%;transform:translate(-50%,-50%);font-size:max(19px,1.9cqw);padding:.4em 1.7em;border-radius:999px;box-shadow:0 6px 18px rgba(1,40,110,.3)}
+.scene .note{position:absolute;left:18%;right:18%;top:80%;padding:10px 14px;border-radius:12px;background:rgba(255,255,255,.92);text-align:center;font-size:max(14px,1cqw);color:var(--soft)}
+
+@media(max-width:600px){body{font-size:17px}.screen{padding:48px 18px 56px;justify-content:flex-start}.screen.center{justify-content:center}.choices{grid-template-columns:minmax(0,1fr)}.pics{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #bg i:not(.fill){background-size:185vw auto}.scene{width:185vw}body.bg-full .screen:not(.home-screen) .col{padding:20px 18px;border-radius:18px}}
+@media(prefers-reduced-motion:reduce){.enter{animation:none}}
+</style>
+</head>
+<body>
+<div id="bg" aria-hidden="true"><i class="fill"></i><i></i></div>
+<main id="stage" aria-live="polite"></main>
+
+<script>
+/* ===== Settings you can change ===== */
+const FORM_FILE = 'kCDbWnhz.json';   // the file you get from https://form.typeform.com/forms/kCDbWnhz (Cmd+S)
+const START_TITLE = 'Welcome to Quebec';     // read out by screen readers (the title itself is in start.jpg)
+const PLAY_LABEL = 'Play';                    // the button on the start screen
+const BACKGROUND_STYLE = 'full';              // 'full' = full colour with a white card behind the text, 'faded' = faded picture, no card
+// Pictures: start.jpg (start screen) and background.jpg (every other screen), both 16:9. Replace the files to change them.
+
+/* Jumps that replace the form's logic for a screen, by screen id: after this screen, always go to that screen. */
+const JUMPS = {
+  E1c147EsCFfs: '0qWLKwxXwOOJ'   // "This pathway is under construction" -> "Welcome to Quebec (is it the third time I welcome you?)"
+};
+
+/* Pictures for picture choices, by choice id. Used instead of Typeform's copy of the image. */
+const PICTURES = {
+  '8wc7e9NubDBV': 'celebrate.gif'   // "Let's go!" on the primary health care screen
+};
+
+/* Sources. Each entry is a scene's id from the form file (they stay the same when you edit text in Typeform).
+   link:    where clicking the grey description goes
+   phrases: words inside the description that go somewhere else
+   title:   words inside the scene's main text that link to a source */
+const SOURCES = {
+  XHZziUocTxvn: { // minimum-wage job (after "Search for a job in English")
+    link: 'https://www.cbc.ca/news/canada/montreal/anglophone-unemployment-quebec-study-1.6355149',
+    phrases: { 'analysis done by PERT': 'https://pertquebec.ca/wp-content/uploads/2022/02/PROVINCIAL_PROFILE_QUEBEC.pdf' } },
+  Q3wsnbAcjoNf: { // minimum-wage job (after waiting for French classes)
+    link: 'https://www.cbc.ca/news/canada/montreal/anglophone-unemployment-quebec-study-1.6355149',
+    phrases: { 'analysis done by PERT': 'https://pertquebec.ca/wp-content/uploads/2022/02/PROVINCIAL_PROFILE_QUEBEC.pdf' } },
+  jPIe1XzFAFEZ: { // inflation / want to earn more?
+    link: 'https://pertquebec.ca/current-activities/press-release-new-study-reveals-economic-precarity-and-limited-job-supports-for-racialized-communities-and-english-speaking-immigrants-in-quebec/',
+    title: { 'Quebec’s year-over-year inflation rate has reached 3.4%, compared with a 3.1% national value': 'https://inflationcalculator.ca/2026-cpi-and-inflation-rates-for-quebec/' } },
+  BHK7adt1oU9J: { // waiting for publicly funded French classes
+    link: 'https://montreal.citynews.ca/2024/05/29/francisation-quebec-demand-french-courses/' },
+  CAu7OeGOvRh4: { // $230 per week
+    link: 'https://www.quebec.ca/en/education/learn-french/full-time-courses/immigrants/financial-assistance' },
+  fVMrenvirZdJ: { // Louisa Sollohub
+    link: 'https://qcna.qc.ca/the-reality-of-learning-french-in-six-months-in-the-aftermath-of-bill-96-how-are-people-coping-to-meet-quebecs-tight-deadline/#:~:text=%E2%80%9CI%20got%20burned,was%20not%20possible.' },
+  E4hd5eDwTQrF: { // Jon Reyes
+    link: 'https://mironline.ca/slow-integration-in-quebec-an-immigrant-perspective/#:~:text=I%20went%20to,for%20government%20jobs',
+    phrases: { 'Jon Reyes': 'https://mironline.ca/author/jonreyes/' } },
+  ltgxCQrHOBbF: { // Abdul Waheed and Reffaat Bouzid
+    link: 'https://www.cbc.ca/news/canada/montreal/quebec-immigration-skilled-workers-election-1.4833739' },
+  '45phOFMrjlNI': { // access to a primary health care professional
+    link: 'https://www150.statcan.gc.ca/n1/pub/75-006-x/2026001/article/00004-eng.htm',
+    phrases: { 'Survey on Health Care Access and Experiences – Primary and Specialist Care': 'https://www23.statcan.gc.ca/imdb/p2SV.pl?Function=getSurvey&SDDS=5391' } },
+  vTUzo4goiJi1: { // waiting for a specialist
+    link: 'https://www.ctvnews.ca/montreal/article/waitlists-for-quebec-specialists-have-nearly-one-million-patients-as-system-struggles-to-keep-up/' },
+  zNITgBLmSk6Q: { // Bill 96, Elena Montecalvo
+    link: 'https://maisonneuve.org/article/divisive-language' },
+  gx9x8MeRqP6k: { // loophole: Certificate of English Eligibility
+    link: 'https://www.emsb.qc.ca/emsb/admissions/eligibility' }
+};
+</script>
+
+<script>
+/*ENGINE*/
+function makeEngine(form, jumps = {}){
+  const fields = form.fields || [];
+  const index = new Map(fields.map((f, i) => [f.ref, i]));
+  const refOf = new Map(fields.map(f => [f.id, f.ref]));
+  const forced = new Map(Object.entries(jumps).filter(([a, b]) => refOf.has(a) && refOf.has(b)).map(([a, b]) => [refOf.get(a), refOf.get(b)]));
+  const endings = form.thankyou_screens || [];
+  const endByRef = new Map(endings.map(t => [t.ref, t]));
+  const rules = new Map((form.logic || []).filter(l => l.type === 'field').map(l => [l.ref, l.actions || []]));
+  const firstEnding = endings.find(t => t.ref !== 'default_tys') || endings[0] || null;
+  const value = (v, answers) => v.type === 'field' ? answers[v.value] : v.value;
+  const same = (a, b) => Array.isArray(a) ? a.includes(b) : a === b;
+  function test(c, answers){
+    if (!c) return false;
+    switch (c.op) {
+      case 'always': return true;
+      case 'and': return c.vars.every(x => test(x, answers));
+      case 'or': return c.vars.some(x => test(x, answers));
+      case 'is': case 'equal': return same(value(c.vars[0], answers), value(c.vars[1], answers));
+      case 'is_not': case 'not_equal': return !same(value(c.vars[0], answers), value(c.vars[1], answers));
+      default: return false;
+    }
+  }
+  /* Same order as Typeform: first matching jump wins, otherwise the next field in the list, otherwise the first ending. */
+  function next(ref, answers){
+    if (forced.has(ref)) return { field: forced.get(ref) };
+    for (const a of rules.get(ref) || []) {
+      if (a.action !== 'jump' || !test(a.condition, answers)) continue;
+      const to = a.details.to;
+      if (to.type === 'thankyou') return { end: endByRef.get(to.value) || firstEnding };
+      if (index.has(to.value)) return { field: to.value };
+    }
+    const i = index.get(ref);
+    return i + 1 < fields.length ? { field: fields[i + 1].ref } : { end: firstEnding };
+  }
+  const field = ref => fields[index.get(ref)];
+  return { fields, field, next, first: fields[0] && fields[0].ref, firstEnding };
+}
+/* Logic fixes applied on top of the form file. They keep working after you re-export from Typeform,
+   and do nothing once the same fix is made in Typeform. */
+function fixLogic(form){
+  // "Your French was enough" -> "Congratulations! You are unemployed": don't require "Wait for your spot"
+  const rule = (form.logic || []).find(l => l.ref === 'afb86b76-2f9b-40a9-a91e-098aecd6ebca');
+  const act = rule && rule.actions.find(a => a.details && a.details.to.value === '749e5368-0fc6-4c38-9592-17495edbcafb');
+  if (act && act.condition && act.condition.op === 'and')
+    act.condition.vars = act.condition.vars.filter(v => !(v.vars && v.vars[0] && v.vars[0].value === 'cd65e7c4-36a1-4cd1-8dc5-7f9a99e88cc2'));
+  return form;
+}
+/*END ENGINE*/
+</script>
+
+<script>
+{
+  const stage = document.getElementById('stage');
+  let E = null, form = null;
+  let view = { kind: 'welcome' }, history = [], answers = {}, busy = false;
+
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const inline = s => esc(s)
+    .replace(/\*([^*\n]+)\*/g, '<strong>$1</strong>')
+    .replace(/(^|\s)_([^_\n]+)_(?=\s|$|[.,!?])/g, '$1<em>$2</em>')
+    .replace(/\n/g, '<br>');
+  const md = s => inline(String(s ?? '').trim()).replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
+  const ext = '<svg class="ext" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3H3v10h10v-3M9 3h4v4M13 3L7 9"/></svg>';
+  /* Text where every part is a link: the base link, except for any phrases that have their own. */
+  function linked(text, base, phrases){
+    let segs = [{ t: String(text ?? '').trim().replace(/\[([^\]]+)\]\([^)]+\)/g, '$1'), u: base }];
+    for (const [ph, url] of Object.entries(phrases || {})) {
+      let hit = false;
+      segs = segs.flatMap(sg => {
+        const i = hit || sg.u !== base ? -1 : sg.t.indexOf(ph);
+        if (i < 0) return [sg];
+        hit = true;
+        return [{ t: sg.t.slice(0, i), u: base }, { t: ph, u: url }, { t: sg.t.slice(i + ph.length), u: base }];
+      });
+    }
+    segs = segs.filter(sg => sg.t);
+    return segs.map((sg, k) => sg.u
+      ? `<a class="${!base ? 'cite' : sg.u === base ? 'src base' : 'src ph'}" href="${esc(sg.u)}" target="_blank" rel="noopener">${inline(sg.t)}${base && k === segs.length - 1 ? ext : ''}</a>`
+      : inline(sg.t)).join('');
+  }
+  const tick = '<svg class="tick" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+  const photo = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-8 8"/></svg>';
+
+  function show(sectionHtml){
+    stage.innerHTML = sectionHtml;
+    stage.scrollTop = 0;
+    document.body.classList.toggle('home', view.kind === 'welcome');
+    stage.firstElementChild.focus({ preventScroll: true });
+    busy = false;
+  }
+  function paint(html, center){
+    show(`<section class="screen enter${center ? ' center' : ''}" tabindex="-1"><div class="col">${html}</div></section>`);
+  }
+
+  function renderWelcome(msg){
+    view = { kind: 'welcome' };
+    const w = form && form.welcome_screens && form.welcome_screens[0];
+    show(`<section class="screen home-screen enter" tabindex="-1"><h1 class="sr">${esc(START_TITLE)}</h1>
+      <div class="scene"><span class="sr">Illustration of Quebec City and Montreal by Khadeeja Qureshi</span>
+      ${msg ? `<p class="note">${esc(msg)}</p>` : `<button class="btn start" type="button" data-go="start">${esc(PLAY_LABEL)}</button>`}
+    </div></section>`);
+  }
+
+  function renderField(ref){
+    const f = E.field(ref);
+    view = { kind: 'field', ref };
+    const p = f.properties || {};
+    const src = SOURCES[f.id] || {};
+    const desc = p.description ? `<p class="desc">${src.link ? linked(p.description, src.link, src.phrases) : md(p.description)}</p>` : '';
+    let choices = p.choices || [];
+    if (p.randomize) { choices = choices.slice(); for (let i = choices.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [choices[i], choices[j]] = [choices[j], choices[i]]; } }
+    let body = '';
+    if (f.type === 'statement') {
+      body = `<div class="actions"><button class="btn" type="button" data-go="next">${md(p.button_text || 'Continue')}</button></div>`;
+    } else if (f.type === 'picture_choice') {
+      body = `<div class="pics${choices.length === 1 ? ' one' : ''}" role="group" aria-label="Choices">${choices.map((c, i) => {
+        const href = PICTURES[c.id] || (c.attachment && c.attachment.href);
+        const img = href && !/images\/default$/.test(href) ? `<img src="${esc(href)}" alt="" onerror="this.replaceWith(Object.assign(document.createElement('span'),{innerHTML:window.__photo}))">` : photo;
+        return `<button class="choice pic${answers[ref] === c.ref ? ' on' : ''}" type="button" data-choice="${esc(c.ref)}"><span class="ph">${img}</span>${p.show_labels === false ? '' : `<span class="row"><span class="key">${String.fromCharCode(65 + i)}</span><span>${md(c.label)}</span></span>`}</button>`;
+      }).join('')}</div>`;
+    } else {
+      body = `<div class="choices" role="group" aria-label="Choices">${choices.map((c, i) =>
+        `<button class="choice${answers[ref] === c.ref ? ' on' : ''}" type="button" data-choice="${esc(c.ref)}"><span class="key">${String.fromCharCode(65 + i)}</span><span>${md(c.label)}</span>${tick}</button>`).join('')}</div>`;
+    }
+    paint(`<h1 id="qt">${src.title ? linked(f.title, null, src.title) : md(f.title)}</h1>${desc}${body}`, false);
+  }
+
+  function renderEnd(t){
+    view = { kind: 'end' };
+    const p = (t && t.properties) || {};
+    const btn = p.show_button === false ? '' : `<button class="btn" type="button" data-go="restart">${md(p.button_text || 'Play again')}</button>`;
+    paint(`<h1>${md(t ? t.title : 'The end')}</h1>${p.description ? `<p class="lede">${md(p.description)}</p>` : ''}<div class="actions">${btn}</div>`, true);
+  }
+
+  function go(to){ to.end !== undefined ? renderEnd(to.end) : renderField(to.field); }
+
+  function advance(choiceRef){
+    if (busy || view.kind !== 'field') return;
+    busy = true;
+    const ref = view.ref;
+    if (choiceRef !== undefined) answers[ref] = choiceRef;
+    history.push(ref);
+    go(E.next(ref, answers));
+  }
+
+  function pick(btn){
+    if (busy) return;
+    busy = true;
+    stage.querySelectorAll('.choice.on').forEach(b => b.classList.remove('on'));
+    btn.classList.add('on');
+    const c = btn.dataset.choice;
+    setTimeout(() => { busy = false; advance(c); }, 300);
+  }
+
+  function start(){ history = []; answers = {}; renderField(E.first); }
+
+  stage.addEventListener('click', e => {
+    const c = e.target.closest('[data-choice]');
+    if (c) return pick(c);
+    const g = e.target.closest('[data-go]');
+    if (!g) return;
+    if (g.dataset.go === 'start') start();
+    else if (g.dataset.go === 'restart') renderWelcome();
+    else advance();
+  });
+
+  document.addEventListener('keydown', e => {
+    if (e.metaKey || e.ctrlKey || e.altKey || !E) return;
+    if (e.key === 'Enter') {
+      if (document.activeElement && document.activeElement.closest('.choice')) return;
+      const b = stage.querySelector('[data-go]');
+      if (b) { e.preventDefault(); b.click(); }
+      return;
+    }
+    if (/^[a-z]$/i.test(e.key) && view.kind === 'field') {
+      const btns = stage.querySelectorAll('.choice');
+      const b = btns[e.key.toUpperCase().charCodeAt(0) - 65];
+      if (b) { e.preventDefault(); pick(b); }
+    }
+  });
+
+  window.__photo = photo;
+  document.body.classList.add(BACKGROUND_STYLE === 'faded' ? 'bg-faded' : 'bg-full');
+  fetch(FORM_FILE, { cache: 'no-cache' })
+    .then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
+    .then(json => { form = json; E = makeEngine(fixLogic(json), JUMPS); renderWelcome(); })
+    .catch(() => renderWelcome('The game file (' + FORM_FILE + ') could not be loaded. Put it in the same folder as this page and open the page from your website, not by double-clicking the file.'));
+}
+</script>
+</body>
+</html>
